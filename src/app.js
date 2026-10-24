@@ -8,15 +8,29 @@ const portalRoutes = require("./routes/portal.route");
 const authRoutes = require("./routes/auth.routes");
 const { requireAdmin } = require("./middleware/auth.middleware");
 const exportRoutes = require("./routes/export.routes");
-
+const connectDB = require("./config/db");
 
 const app = express()
+
+
 
 app.use(express.json())
 app.use(cors({
   origin:["http://localhost:5173",
    "https://vehicle-care-frontend.vercel.app"]
 }))
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    return res.status(503).json({
+      success: false,
+      message: "Database connection unavailable",
+    });
+  }
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/export", exportRoutes);

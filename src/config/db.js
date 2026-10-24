@@ -1,13 +1,30 @@
-const mongoose = require("mongoose")
 
-const dbConnection = async()=>{
-  try {
-    await mongoose.connect(process.env.MONGODB);
-    console.log("MongoDB connected Successfully")
-  } catch (error) {
-    console.error("MongoDB connection failed:",error.message);
-    process.exit(1);
+const mongoose = require("mongoose");
+
+let connectionPromise = null;
+
+const dbConnection = async () => {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
   }
-}
 
-module.exports = dbConnection
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(process.env.MONGODB, {
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then(() => {
+        console.log("MongoDB connected successfully");
+        return mongoose.connection;
+      })
+      .catch((error) => {
+        connectionPromise = null;
+        console.error("MongoDB connection failed:", error.message);
+        throw error;
+      });
+  }
+
+  return connectionPromise;
+};
+
+module.exports = dbConnection;
